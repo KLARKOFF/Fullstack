@@ -8,7 +8,6 @@ export function AppLayout() {
     <div className="app-container">
       <Header />
       <main className="main-content">
-        {/* key: при смене страницы блок пересоздаётся и проигрывает анимацию появления */}
         <div key={pathname} className="route-transition">
           <Outlet />
         </div>
