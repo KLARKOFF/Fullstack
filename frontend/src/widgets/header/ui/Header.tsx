@@ -26,13 +26,13 @@ export function Header() {
       <nav className="header-nav">
         {isAdmin && (
           <NavLink to="/admin" className="profile-btn">
-            ⚙️ Админ-панель
+            Админ-панель
           </NavLink>
         )}
 
         {user ? (
           <NavLink to="/profile" className="profile-btn">
-            👤 {user.name}
+            {user.name}
           </NavLink>
         ) : (
           <button type="button" onClick={() => authModal.open()} className="profile-btn">
