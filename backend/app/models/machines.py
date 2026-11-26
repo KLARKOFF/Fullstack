@@ -1,11 +1,15 @@
 from enum import StrEnum
+
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.db.database import Base
+
 
 class MachineType(StrEnum):
     washer = "washer"
     dryer = "dryer"
+
 
 class Machine(Base):
     __tablename__ = "machines"
@@ -16,7 +20,9 @@ class Machine(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    laundry_id: Mapped[int] = mapped_column(ForeignKey("laundries.id", ondelete="RESTRICT"))
+    laundry_id: Mapped[int] = mapped_column(
+        ForeignKey("laundries.id", ondelete="RESTRICT")
+    )
     number: Mapped[int]
     type: Mapped[MachineType] = mapped_column(Enum(MachineType, name="machine_type"))
     capacity: Mapped[int]

@@ -1,11 +1,12 @@
 from fastapi import APIRouter, status
 from pydantic import AwareDatetime
 
-from app.api.deps import DbSession, CurrentUser, check_owner
+from app.api.deps import CurrentUser, DbSession, check_owner
 from app.schemas import BookingCreate, BookingRead, BookingUpdate
 from app.services import bookings
 
 router = APIRouter(prefix="/bookings", tags=["Брони"])
+
 
 @router.get("", response_model=list[BookingRead])
 def list_bookings(
@@ -23,20 +24,26 @@ def list_bookings(
         user_id = user.id
     return bookings.list_bookings(db, machine_id, user_id, date_from, date_to)
 
+
 @router.post("", response_model=BookingRead, status_code=status.HTTP_201_CREATED)
 def create_booking(data: BookingCreate, db: DbSession, user: CurrentUser):
     check_owner(user, data.user_id)
     return bookings.create_booking(db, data)
+
 
 @router.get("/{booking_id}", response_model=BookingRead)
 def get_booking(booking_id: int, db: DbSession, user: CurrentUser):
     check_owner(user, bookings.get_booking(db, booking_id).user_id)
     return bookings.get_booking(db, booking_id)
 
+
 @router.patch("/{booking_id}", response_model=BookingRead)
-def update_booking(booking_id: int, data: BookingUpdate, db: DbSession, user: CurrentUser):
+def update_booking(
+    booking_id: int, data: BookingUpdate, db: DbSession, user: CurrentUser
+):
     check_owner(user, bookings.get_booking(db, booking_id).user_id)
     return bookings.update_booking(db, booking_id, data)
+
 
 @router.delete("/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_booking(booking_id: int, db: DbSession, user: CurrentUser) -> None:

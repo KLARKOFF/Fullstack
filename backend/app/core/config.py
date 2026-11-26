@@ -9,7 +9,8 @@ class Settings(BaseSettings):
     app_name: str = "Dryers & Washers API"
     database_url: str
     secret_key: str
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
     cors_origins: list[str] = ["http://localhost:5173"]
 
     # должна совпадать с frontend/src/utils/time.ts)
@@ -19,8 +20,10 @@ class Settings(BaseSettings):
     last_slot_hour: int = 22
     booking_days_ahead: int = 6
 
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
 
 settings = get_settings()
