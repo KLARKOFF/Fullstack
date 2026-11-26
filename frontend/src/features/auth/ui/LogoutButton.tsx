@@ -7,8 +7,8 @@ export function LogoutButton() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    try { await logout(); } catch { toast.show("Не удалось завершить сессию. Повторите попытку.", "error"); return; }
     navigate('/');
     toast.show('Вы вышли из аккаунта', 'info');
   };
