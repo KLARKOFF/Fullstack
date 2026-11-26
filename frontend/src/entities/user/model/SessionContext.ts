@@ -5,9 +5,10 @@ import type { ProfileUpdate, User } from './types';
 export interface SessionContextValue {
   /** Вошедший пользователь или null. */
   user: User | null;
+  loading: boolean;
   isAdmin: boolean;
-  login: (name: string, email: string) => Promise<User>;
-  logout: () => void;
+  login: (name: string, email: string, password: string, register: boolean) => Promise<User>;
+  logout: () => Promise<void>;
   updateProfile: (patch: ProfileUpdate) => Promise<User>;
 }
 
