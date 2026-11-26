@@ -2,8 +2,7 @@ import { validateEmail, validateUserName } from '@/entities/user';
 import { check, minLength, required } from '@/shared/lib';
 import type { FormErrors } from '@/shared/lib';
 
-// Пароль пока проверяется только на клиенте: авторизации в backend ещё нет
-export const PASSWORD_MIN_LENGTH = 6;
+export const PASSWORD_MIN_LENGTH = 8;
 
 export type AuthMode = 'login' | 'register';
 

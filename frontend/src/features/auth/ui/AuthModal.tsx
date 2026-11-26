@@ -26,15 +26,15 @@ interface AuthFormProps {
 }
 
 function AuthForm({ mode, onModeChange, onDone }: AuthFormProps) {
-  const { login } = useSession();
+  const { login, loading } = useSession();
   const toast = useToast();
   const isRegister = mode === 'register';
 
   const form = useForm<AuthFormValues>({
     initialValues: { name: '', email: '', password: '' },
     validate: (values) => validateAuthForm(values, mode),
-    onSubmit: async ({ name, email }) => {
-      const user = await login(name, email);
+    onSubmit: async ({ name, email, password }) => {
+      const user = await login(name, email, password, isRegister);
       toast.show(`Добро пожаловать, ${user.name}!`);
       onDone();
     },
@@ -79,7 +79,7 @@ function AuthForm({ mode, onModeChange, onDone }: AuthFormProps) {
           type="submit"
           variant="primary"
           fullWidth
-          isLoading={form.isSubmitting}
+          isLoading={form.isSubmitting || loading}
           loadingText={isRegister ? 'Регистрируем…' : 'Входим…'}
         >
           {isRegister ? 'Зарегистрироваться' : 'Войти'}

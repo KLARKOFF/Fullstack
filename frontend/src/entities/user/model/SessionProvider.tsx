@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError } from '@/shared/api';
 import { getSessionUser, login, logout, updateProfile } from '../api/userApi';
@@ -7,19 +7,28 @@ import type { SessionContextValue } from './SessionContext';
 import type { User } from './types';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(getSessionUser);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    const expired = () => setUser(null);
+    window.addEventListener("laundry-session-expired", expired);
+    getSessionUser().then(u => { if (alive) setUser(u); }).catch(() => {}).finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; window.removeEventListener("laundry-session-expired", expired); };
+  }, []);
 
   const value = useMemo<SessionContextValue>(
     () => ({
       user,
+      loading,
       isAdmin: user?.role === 'admin',
-      login: async (name, email) => {
-        const loggedIn = await login(name, email);
+      login: async (name, email, password, register) => {
+        const loggedIn = await login(name, email, password, register);
         setUser(loggedIn);
         return loggedIn;
       },
-      logout: () => {
-        logout();
+      logout: async () => {
+        await logout();
         setUser(null);
       },
       updateProfile: async (patch) => {
@@ -29,7 +38,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return updated;
       },
     }),
-    [user],
+    [user, loading],
   );
 
   return <SessionContext value={value}>{children}</SessionContext>;
