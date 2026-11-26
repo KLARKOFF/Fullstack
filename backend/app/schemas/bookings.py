@@ -10,8 +10,10 @@ class BookingCreate(BaseModel):
     machine_id: int
     start_at: AwareDatetime = Field(description="Начало слота с часовым поясом")
 
+
 class BookingUpdate(BaseModel):
     start_at: AwareDatetime
+
 
 class BookingRead(ReadModel):
     id: int

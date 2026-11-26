@@ -13,12 +13,17 @@ from app.services.common import commit_or_conflict, get_or_404
 
 SLOT_TAKEN = "Этот слот уже занят"
 
+
 def _slot_end(start_at: datetime) -> datetime:
     """Проверяет, что start_at — начало слота из сетки в допустимом диапазоне дат. Возвращает конец слота."""
     tz = ZoneInfo(settings.timezone)
     local = start_at.astimezone(tz)
-    first = local.replace(hour=settings.first_slot_hour, minute=0, second=0, microsecond=0)
-    last = local.replace(hour=settings.last_slot_hour, minute=0, second=0, microsecond=0)
+    first = local.replace(
+        hour=settings.first_slot_hour, minute=0, second=0, microsecond=0
+    )
+    last = local.replace(
+        hour=settings.last_slot_hour, minute=0, second=0, microsecond=0
+    )
     offset_minutes = (local - first).total_seconds() / 60
 
     if local < first or local > last or offset_minutes % settings.slot_minutes:
@@ -32,15 +37,23 @@ def _slot_end(start_at: datetime) -> datetime:
     if end_at <= now:
         raise BusinessRuleError("Нельзя забронировать время, которое уже прошло")
     if (local.date() - now.astimezone(tz).date()).days > settings.booking_days_ahead:
-        raise BusinessRuleError(f"Бронировать можно не дальше чем на {settings.booking_days_ahead} дн. вперёд")
+        raise BusinessRuleError(
+            f"Бронировать можно не дальше чем на {settings.booking_days_ahead} дн. вперёд"
+        )
     return end_at
+
 
 def _check_machine_available(machine: Machine) -> None:
     if machine.is_under_maintenance:
         raise ConflictError(f"Машина №{machine.number} на обслуживании")
 
+
 def _check_slot_free(
-    db: Session, machine_id: int, start_at: datetime, end_at: datetime, exclude_id: int | None = None
+    db: Session,
+    machine_id: int,
+    start_at: datetime,
+    end_at: datetime,
+    exclude_id: int | None = None,
 ) -> None:
     query = select(Booking.id).where(
         Booking.machine_id == machine_id,
@@ -51,6 +64,7 @@ def _check_slot_free(
         query = query.where(Booking.id != exclude_id)
     if db.scalar(query) is not None:
         raise ConflictError(SLOT_TAKEN)
+
 
 def list_bookings(
     db: Session,
@@ -70,17 +84,26 @@ def list_bookings(
         query = query.where(Booking.start_at < date_to)
     return db.scalars(query).all()
 
+
 def get_booking(db: Session, booking_id: int) -> Booking:
     return get_or_404(db, Booking, booking_id, f"Бронь {booking_id} не найдена")
 
+
 def create_booking(db: Session, data: BookingCreate) -> Booking:
     get_or_404(db, User, data.user_id, f"Пользователь {data.user_id} не найден")
-    machine = get_or_404(db, Machine, data.machine_id, f"Машина {data.machine_id} не найдена")
+    machine = get_or_404(
+        db, Machine, data.machine_id, f"Машина {data.machine_id} не найдена"
+    )
     _check_machine_available(machine)
     end_at = _slot_end(data.start_at)
     _check_slot_free(db, machine.id, data.start_at, end_at)
 
-    booking = Booking(user_id=data.user_id, machine_id=machine.id, start_at=data.start_at, end_at=end_at)
+    booking = Booking(
+        user_id=data.user_id,
+        machine_id=machine.id,
+        start_at=data.start_at,
+        end_at=end_at,
+    )
     db.add(booking)
     commit_or_conflict(db, SLOT_TAKEN)
     db.refresh(booking)
@@ -94,13 +117,16 @@ def update_booking(db: Session, booking_id: int, data: BookingUpdate) -> Booking
         raise BusinessRuleError("Начавшуюся или прошедшую бронь нельзя перенести")
     _check_machine_available(booking.machine)
     end_at = _slot_end(data.start_at)
-    _check_slot_free(db, booking.machine_id, data.start_at, end_at, exclude_id=booking.id)
+    _check_slot_free(
+        db, booking.machine_id, data.start_at, end_at, exclude_id=booking.id
+    )
 
     booking.start_at = data.start_at
     booking.end_at = end_at
     commit_or_conflict(db, SLOT_TAKEN)
     db.refresh(booking)
     return booking
+
 
 def delete_booking(db: Session, booking_id: int) -> None:
     booking = get_booking(db, booking_id)
