@@ -1,8 +1,11 @@
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, status
 from pydantic import AwareDatetime
 
 from app.api.deps import CurrentUser, DbSession, check_owner
 from app.schemas import BookingCreate, BookingRead, BookingUpdate
+from app.schemas.bookings import ScheduleRead
 from app.services import bookings
 
 router = APIRouter(prefix="/bookings", tags=["Брони"])
@@ -17,12 +20,18 @@ def list_bookings(
     date_from: AwareDatetime | None = None,
     date_to: AwareDatetime | None = None,
 ):
-    """Брони, пересекающиеся с интервалом [date_from, date_to). Все фильтры необязательны."""
+    """Брони, пересекающиеся с интервалом [date_from, date_to)."""
     if user.role != "admin":
         if user_id is not None:
             check_owner(user, user_id)
         user_id = user.id
     return bookings.list_bookings(db, machine_id, user_id, date_from, date_to)
+
+
+@router.get("/schedule", response_model=list[ScheduleRead])
+def schedule(db: DbSession):
+    """Публичные занятые интервалы без ID пользователя и брони."""
+    return bookings.list_bookings(db, date_from=datetime.now(UTC) - timedelta(days=1))
 
 
 @router.post("", response_model=BookingRead, status_code=status.HTTP_201_CREATED)

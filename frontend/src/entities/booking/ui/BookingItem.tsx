@@ -7,16 +7,17 @@ interface BookingItemProps {
   booking: Booking;
   /** Дополнительная подпись к номеру машины, например её тип. */
   machineLabel?: string;
+  machineNumber?: string;
   /** Кнопки или статус справа. */
   actions?: ReactNode;
 }
 
-export function BookingItem({ booking, machineLabel, actions }: BookingItemProps) {
+export function BookingItem({ booking, machineLabel, machineNumber, actions }: BookingItemProps) {
   return (
     <li className="booking-item">
       <div>
         <p className="booking-title">
-          Машина №{booking.machineId}
+          Машина №{machineNumber ?? booking.machineId}
           {machineLabel && ` · ${machineLabel}`}
         </p>
         <p className="muted">{formatInterval(booking)}</p>

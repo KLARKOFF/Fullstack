@@ -58,7 +58,7 @@ def decode_access(token: str) -> tuple[int, int]:
             raise ValueError()
         return int(data["sub"]), int(data["sid"])
     except (jwt.InvalidTokenError, ValueError, TypeError):
-        raise unauthorized()
+        raise unauthorized() from None
 
 
 def new_refresh() -> str:

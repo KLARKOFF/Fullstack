@@ -40,5 +40,5 @@ def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="База данных недоступна",
-        )
+        ) from None
     return {"status": "ok"}

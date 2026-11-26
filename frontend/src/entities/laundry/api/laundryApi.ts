@@ -1,20 +1,13 @@
-import { assertValid, load, mockRequest, save } from '@/shared/api';
+import { ApiError, request } from '@/shared/api';
 import type { Laundry } from '../model/types';
-import { validateLaundryName } from '../model/validation';
-
-// Мок-API на localStorage. После интеграции с backend здесь будут запросы к /api/laundries.
-const KEY = 'mock_laundry';
-const SEED: Laundry = { id: '1', name: 'Общежитие №1' };
-
-export function getLaundry(): Promise<Laundry> {
-  return mockRequest(() => load<Laundry>(KEY, SEED));
+type ApiLaundry = { id: number; name: string };
+const convert = (x: ApiLaundry): Laundry => ({ ...x, id: String(x.id) });
+export async function getLaundry(): Promise<Laundry> {
+  const items = await request<ApiLaundry[]>('/laundries');
+  if (!items.length) throw new ApiError('Прачечная не создана. Выполните make db.', 404);
+  return convert(items[0]);
 }
-
-export function updateLaundry(name: string): Promise<Laundry> {
-  return mockRequest(() => {
-    assertValid(validateLaundryName(name));
-    const updated: Laundry = { ...load<Laundry>(KEY, SEED), name: name.trim() };
-    save(KEY, updated);
-    return updated;
-  });
+export async function updateLaundry(name: string): Promise<Laundry> {
+  const laundry = await getLaundry();
+  return convert(await request<ApiLaundry>(`/laundries/${laundry.id}`, 'PATCH', { name }, true));
 }

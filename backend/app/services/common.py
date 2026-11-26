@@ -22,7 +22,7 @@ def apply_patch(obj: Base, changes: dict[str, Any]) -> None:
 
 
 def commit_or_conflict(db: Session, message: str) -> None:
-    """Коммит, при котором нарушение ограничения БД (например, уникальности) превращается в 409."""
+    """Коммит с преобразованием нарушения ограничения БД в 409."""
     try:
         db.commit()
     except IntegrityError:

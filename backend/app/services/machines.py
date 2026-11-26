@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError
+from app.core.errors import ConflictError, NotFoundError
 from app.models import Booking, Laundry, Machine
 from app.schemas import MachineCreate, MachineUpdate
 from app.services.common import apply_patch, commit_or_conflict, get_or_404
@@ -41,7 +41,9 @@ def update_machine(db: Session, machine_id: int, data: MachineUpdate) -> Machine
 
 
 def delete_machine(db: Session, machine_id: int) -> None:
-    machine = get_machine(db, machine_id)
+    machine = db.get(Machine, machine_id, with_for_update=True)
+    if machine is None:
+        raise NotFoundError(f"Машина {machine_id} не найдена")
     future = db.scalar(
         select(func.count())
         .select_from(Booking)

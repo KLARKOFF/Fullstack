@@ -10,7 +10,7 @@ import { MachineTypeOptions } from './MachineTypeOptions';
 
 /** Строка таблицы машин: просмотр, редактирование и удаление. */
 export function EditableMachineRow({ machine }: { machine: Machine }) {
-  const { update } = useMachines();
+  const { update, machines } = useMachines();
   const deleteMachine = useDeleteMachine();
   const confirm = useConfirm();
   const toast = useToast();
@@ -20,10 +20,10 @@ export function EditableMachineRow({ machine }: { machine: Machine }) {
 
   const form = useForm<EditMachineFormValues>({
     initialValues: toEditValues(machine),
-    validate: validateMachineEdit,
+    validate: (values) => validateMachineEdit(values, machines.filter(m => m.id !== machine.id).map(m => m.number)),
     onSubmit: async (values) => {
-      await update(machine.id, fromEditValues(values));
-      toast.show(`Машина №${machine.id} сохранена`);
+      const updated = await update(machine.id, fromEditValues(values));
+      toast.show(`Машина №${updated.number} сохранена`);
       setIsEditing(false);
     },
     submitErrorFallback: 'Не удалось сохранить машину',
@@ -36,8 +36,8 @@ export function EditableMachineRow({ machine }: { machine: Machine }) {
 
   const handleDelete = async () => {
     const isConfirmed = await confirm({
-      title: `Удалить машину №${machine.id}?`,
-      message: 'Все её бронирования тоже будут удалены. Это действие нельзя отменить.',
+      title: `Удалить машину №${machine.number}?`,
+      message: 'Машину с активными или будущими бронями удалить нельзя. Прошедшие брони будут удалены.',
       confirmText: 'Удалить',
       danger: true,
     });
@@ -46,7 +46,7 @@ export function EditableMachineRow({ machine }: { machine: Machine }) {
     setIsDeleting(true);
     try {
       await deleteMachine(machine.id);
-      toast.show(`Машина №${machine.id} удалена`, 'info');
+      toast.show(`Машина №${machine.number} удалена`, 'info');
     } catch (err) {
       toast.show(errorText(err, 'Не удалось удалить машину'), 'error');
       setIsDeleting(false);
@@ -58,7 +58,7 @@ export function EditableMachineRow({ machine }: { machine: Machine }) {
   if (!isEditing) {
     return (
       <tr>
-        <td className="cell-number">{machine.id}</td>
+        <td className="cell-number">{machine.number}</td>
         <td>{MACHINE_TYPE_LABELS[machine.type]}</td>
         <td>{machine.capacity} кг</td>
         <td>
@@ -81,7 +81,7 @@ export function EditableMachineRow({ machine }: { machine: Machine }) {
   return (
     <>
       <tr className="row-editing">
-        <td className="cell-number">{machine.id}</td>
+        <td className="cell-number"><InputField label="Номер" hideLabel className="input-narrow" inputMode="numeric" {...form.field('number')} /></td>
         <td>
           <SelectField label="Тип" hideLabel {...form.field('type')}>
             <MachineTypeOptions />

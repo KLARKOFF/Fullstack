@@ -1,11 +1,15 @@
 import { createContext } from 'react';
 import { useRequiredContext } from '@/shared/lib';
 import type { LoadStatus } from '@/shared/lib';
-import type { Booking, BookingCreate } from './types';
+import type { Booking, BookingCreate, ScheduleInterval } from './types';
 
 export interface BookingsContextValue {
   /** Все брони (расписание всех машин). */
-  bookings: Booking[];
+  bookings: ScheduleInterval[];
+  myBookings: Booking[];
+  myStatus: LoadStatus;
+  myError: string;
+  update: (id: string, startAt: string) => Promise<Booking>;
   status: LoadStatus;
   error: string;
   reload: () => void;

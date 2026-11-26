@@ -4,7 +4,7 @@ import type { Machine, MachineState } from './types';
 
 /** Порядок машин в списке: по номеру, "2" раньше "10". */
 export const compareMachines = (a: Machine, b: Machine) =>
-  a.id.localeCompare(b.id, undefined, { numeric: true });
+  a.number.localeCompare(b.number, undefined, { numeric: true });
 
 /** Сколько минут после окончания брони машина считается «ожидает выгрузки». */
 export const UNLOAD_MINUTES = 15;

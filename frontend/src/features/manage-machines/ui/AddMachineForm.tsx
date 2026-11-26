@@ -9,19 +9,19 @@ import { MachineTypeOptions } from './MachineTypeOptions';
 export function AddMachineForm() {
   const { machines, create } = useMachines();
   const toast = useToast();
-  const existingIds = machines.map((m) => m.id);
+  const existingNumbers = machines.map((m) => m.number);
 
   const form = useForm<NewMachineFormValues>({
     initialValues: { number: '', type: 'washer', capacity: '6' },
-    validate: (values) => validateNewMachine(values, existingIds),
+    validate: (values) => validateNewMachine(values, existingNumbers),
     onSubmit: async (values, { reset }) => {
       const created = await create({
-        id: values.number,
+        number: values.number,
         type: values.type as MachineType,
         capacity: Number(values.capacity),
         isUnderMaintenance: false,
       });
-      toast.show(`Машина №${created.id} добавлена`);
+      toast.show(`Машина №${created.number} добавлена`);
       reset({ ...values, number: '' }); // тип и загрузку оставляем для следующей машины
     },
     submitErrorFallback: 'Не удалось добавить машину',

@@ -2,9 +2,11 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.errors import ConflictError
 from app.core.security import (
     access_token,
     digest,
@@ -15,13 +17,13 @@ from app.core.security import (
 )
 from app.models import RefreshSession, User, UserRole
 from app.schemas.auth import Login, Register, Tokens
-from app.services.common import commit_or_conflict
 
 
 def active(session: RefreshSession | None) -> bool:
     if session is None or session.revoked_at is not None:
         return False
-    return session.expires_at.replace(tzinfo=UTC) > datetime.now(UTC)
+    expires = session.expires_at.replace(tzinfo=session.expires_at.tzinfo or UTC)
+    return expires > datetime.now(UTC)
 
 
 def issue(db: Session, user: User) -> Tokens:
@@ -33,8 +35,12 @@ def issue(db: Session, user: User) -> Tokens:
         + timedelta(days=settings.refresh_token_expire_days),
     )
     db.add(session)
+    db.flush()
+    tokens = Tokens(
+        access_token=access_token(user.id, session.id), refresh_token=refresh
+    )
     db.commit()
-    return Tokens(access_token=access_token(user.id, session.id), refresh_token=refresh)
+    return tokens
 
 
 def register(db: Session, data: Register) -> Tokens:
@@ -45,7 +51,11 @@ def register(db: Session, data: Register) -> Tokens:
         password_hash=hash_password(data.password),
     )
     db.add(user)
-    commit_or_conflict(db, "Пользователь с таким email уже существует")
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise ConflictError("Пользователь с таким email уже существует") from None
     return issue(db, user)
 
 
@@ -64,7 +74,7 @@ def refresh(db: Session, token: str) -> Tokens:
     )
     if not active(session) or db.get(User, session.user_id) is None:
         raise unauthorized()
-    # Не продлеваем абсолютный срок сессии; прежний refresh сразу становится недействительным.
+    # Срок сессии не продлеваем; старый refresh недействителен.
     token = new_refresh()
     session.token_hash = digest(token)
     db.commit()

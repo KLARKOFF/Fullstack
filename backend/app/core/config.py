@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # должна совпадать с frontend/src/utils/time.ts)
+    # должна совпадать с frontend/src/shared/lib/time.ts и shared/config/index.ts
     timezone: str = "Europe/Moscow"
     slot_minutes: int = 60
     first_slot_hour: int = 8

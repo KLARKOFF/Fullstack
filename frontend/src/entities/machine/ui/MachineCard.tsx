@@ -36,7 +36,7 @@ export function MachineCard({ machine, state, now, onSelect, style }: MachineCar
       role="button"
       tabIndex={isDisabled ? -1 : 0}
       aria-disabled={isDisabled || undefined}
-      aria-label={`Машина №${machine.id}, ${MACHINE_TYPE_LABELS[machine.type].toLowerCase()}`}
+      aria-label={`Машина №${machine.number}, ${MACHINE_TYPE_LABELS[machine.type].toLowerCase()}`}
       onClick={() => !isDisabled && onSelect(machine.id)}
       onKeyDown={handleKeyDown}
       className={`machine-card ${STATUS_CLASS[state.status]}`}
@@ -45,7 +45,7 @@ export function MachineCard({ machine, state, now, onSelect, style }: MachineCar
       <div className="card-header">
         <div>
           <div className="machine-heading">
-            <span className="machine-number">{machine.id}</span>
+            <span className="machine-number">{machine.number}</span>
             <span className="machine-type">{MACHINE_TYPE_LABELS[machine.type]}</span>
           </div>
           <span className="machine-capacity">до {machine.capacity} кг</span>

@@ -25,8 +25,8 @@ export function BookingModal({ machine, now, onClose, onRequireLogin }: BookingM
   const shown = machine ?? lastMachine;
 
   return (
-    <Modal isOpen={!!machine} title={`Бронирование машины №${shown?.id ?? ''}`} onClose={onClose}>
-      {shown && <BookingForm machine={shown} now={now} onDone={onClose} onRequireLogin={onRequireLogin} />}
+    <Modal isOpen={!!machine} title={`Бронирование машины №${shown?.number ?? ''}`} onClose={onClose}>
+      {shown && <BookingForm key={shown.id} machine={shown} now={now} onDone={onClose} onRequireLogin={onRequireLogin} />}
     </Modal>
   );
 }
@@ -40,7 +40,7 @@ interface BookingFormProps {
 
 function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps) {
   const { user } = useSession();
-  const { bookings, create } = useBookings();
+  const { bookings, create, status, error: scheduleError, reload } = useBookings();
   const toast = useToast();
 
   const [day, setDay] = useState(() => toDateInputValue(now));
@@ -58,7 +58,7 @@ function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps)
     : getDaySlots(fromDateInputValue(day)).filter((s) => s.end.getTime() > now.getTime());
   const isTaken = (slot: Slot) => machineBookings.some((b) => overlaps(slot, b));
   const freeSlots = slots.filter((s) => !isTaken(s));
-  const chosen = freeSlots.find((s) => s.start.getTime() === selectedStart) ?? freeSlots[0];
+  const chosen = selectedStart === null ? freeSlots[0] : freeSlots.find((s) => s.start.getTime() === selectedStart);
 
   const handleDayChange = (value: string) => {
     setDay(value);
@@ -72,13 +72,13 @@ function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps)
       onRequireLogin();
       return;
     }
-    if (!chosen) return;
+    if (!chosen || isSaving || status !== 'success' || machine.isUnderMaintenance) return;
 
     setIsSaving(true);
     setError('');
     try {
       const created = await create({ userId: user.id, machineId: machine.id, ...slotToInterval(chosen) });
-      toast.show(`Машина №${machine.id} забронирована: ${formatInterval(created)}`);
+      toast.show(`Машина №${machine.number} забронирована: ${formatInterval(created)}`);
       onDone();
     } catch (err) {
       setError(errorText(err, 'Не удалось забронировать машину'));
@@ -92,6 +92,9 @@ function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps)
         Тип: <strong>{MACHINE_TYPE_LABELS[machine.type]}</strong> (до {machine.capacity} кг)
       </p>
 
+      <p className="muted">Время прачечной: Москва (UTC+3)</p>
+      {status === 'error' && <><FormError message={scheduleError} /><Button onClick={reload}>Повторить</Button></>}
+      {status === 'loading' && <p className="muted">Обновляем расписание…</p>}
       <InputField
         label="Дата"
         type="date"
@@ -103,12 +106,13 @@ function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps)
       />
 
       {!dayError &&
-        (chosen ? (
+        (freeSlots.length > 0 ? (
           <SelectField
             label="Время"
-            value={String(chosen.start.getTime())}
+            value={chosen ? String(chosen.start.getTime()) : ''}
             onChange={(e) => setSelectedStart(Number(e.target.value))}
           >
+            {!chosen && <option value="" disabled>Выберите другой свободный слот</option>}
             {slots.map((slot) => {
               const taken = isTaken(slot);
               return (
@@ -131,7 +135,7 @@ function BookingForm({ machine, now, onDone, onRequireLogin }: BookingFormProps)
         type="submit"
         variant="primary"
         fullWidth
-        disabled={!!user && !chosen}
+        disabled={!!user && (!chosen || status !== 'success' || machine.isUnderMaintenance)}
         isLoading={isSaving}
         loadingText="Бронирование…"
       >

@@ -1,63 +1,37 @@
-import { SLOT_MINUTES } from '@/shared/config';
-import { ApiError, load, mockRequest, save } from '@/shared/api';
-import { MINUTE, ms } from '@/shared/lib';
-import type { Booking, BookingCreate } from '../model/types';
+import { request } from '@/shared/api';
+import type { Booking, BookingCreate, ScheduleInterval } from '../model/types';
 
-// Мок-API на localStorage. После интеграции с backend здесь будут запросы к /api/bookings.
-const KEY = 'mock_bookings_v2';
+type ApiInterval = { machine_id: number; start_at: string; end_at: string };
+type ApiBooking = ApiInterval & { id: number; user_id: number };
 
-function demoBooking(id: string, machineId: string, offset: number): Booking {
-  const start = new Date();
-  start.setMinutes(0, 0, 0);
-  start.setTime(start.getTime() + offset * SLOT_MINUTES * MINUTE);
-  const end = new Date(start.getTime() + SLOT_MINUTES * MINUTE);
-  return { id, userId: 'demo', machineId, startAt: start.toISOString(), endAt: end.toISOString() };
+const interval = (b: ApiInterval): ScheduleInterval => ({
+  machineId: String(b.machine_id), startAt: b.start_at, endAt: b.end_at,
+});
+const convert = (b: ApiBooking): Booking => ({
+  ...interval(b), id: String(b.id), userId: String(b.user_id),
+});
+
+export async function getSchedule(): Promise<ScheduleInterval[]> {
+  return (await request<ApiInterval[]>('/bookings/schedule')).map(interval);
 }
 
-const SEED: Booking[] = [
-  demoBooking('demo-1', '02', 0),
-  demoBooking('demo-2', '05', 0),
-  demoBooking('demo-3', '03', -1),
-  demoBooking('demo-4', '04', 2),
-];
-
-const readAll = () => load<Booking[]>(KEY, SEED);
-
-export function getSchedule(): Promise<Booking[]> {
-  return mockRequest(readAll);
+export async function getMyBookings(userId: string): Promise<Booking[]> {
+  // Явный фильтр нужен также для администратора, который может читать все брони.
+  return (await request<ApiBooking[]>(`/bookings?user_id=${userId}`, 'GET', undefined, true)).map(convert);
 }
 
-export function createBooking(data: BookingCreate): Promise<Booking> {
-  return mockRequest(() => {
-    if (ms(data.endAt) <= Date.now()) {
-      throw new ApiError('Нельзя забронировать время, которое уже прошло', 422);
-    }
+export async function createBooking(data: BookingCreate): Promise<Booking> {
+  return convert(await request<ApiBooking>('/bookings', 'POST', {
+    user_id: Number(data.userId),
+    machine_id: Number(data.machineId),
+    start_at: data.startAt,
+  }, true));
+}
 
-    const bookings = readAll();
-    const isTaken = bookings.some(
-      (b) => b.machineId === data.machineId && ms(b.startAt) < ms(data.endAt) && ms(data.startAt) < ms(b.endAt),
-    );
-    if (isTaken) {
-      throw new ApiError('Это время уже занято, выберите другое', 409);
-    }
-
-    const created: Booking = { ...data, id: crypto.randomUUID() };
-    save(KEY, [...bookings, created]);
-    return created;
-  });
+export async function updateBooking(id: string, startAt: string): Promise<Booking> {
+  return convert(await request<ApiBooking>(`/bookings/${id}`, 'PATCH', { start_at: startAt }, true));
 }
 
 export function cancelBooking(id: string): Promise<void> {
-  return mockRequest(() => {
-    const bookings = readAll();
-    if (!bookings.some((b) => b.id === id)) {
-      throw new ApiError('Бронирование не найдено', 404);
-    }
-    save(KEY, bookings.filter((b) => b.id !== id));
-  });
-}
-
-/** В моке повторяем каскадное удаление (ON DELETE CASCADE на backend). */
-export function deleteBookingsForMachine(machineId: string): void {
-  save(KEY, readAll().filter((b) => b.machineId !== machineId));
+  return request(`/bookings/${id}`, 'DELETE', undefined, true);
 }

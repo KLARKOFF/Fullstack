@@ -1,7 +1,7 @@
 """
 python -m app.db.init_db           создать недостающие таблицы
 python -m app.db.init_db --seed    то же + демо-данные (если БД пустая)
-python -m app.db.init_db --reset   удалить все таблицы и создать заново (данные пропадут!)
+python -m app.db.init_db --reset   пересоздать таблицы (данные пропадут!)
 """
 
 import argparse

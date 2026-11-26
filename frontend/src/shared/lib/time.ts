@@ -8,23 +8,21 @@ export interface TimeInterval {
 
 export const ms = (iso: string) => new Date(iso).getTime();
 
-export function addDays(date: Date, days: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
+// Расписание прачечной работает по Москве, независимо от часового пояса браузера.
+export const LAUNDRY_TIMEZONE = 'Europe/Moscow';
+export const LAUNDRY_UTC_OFFSET = '+03:00';
+const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: LAUNDRY_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+export function toDateInputValue(d: Date): string {
+  const parts = dateFormat.formatToParts(d);
+  const get = (type: string) => parts.find(p => p.type === type)?.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Date → "YYYY-MM-DD" для <input type="date"> (по местному времени). */
-export const toDateInputValue = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-/** "YYYY-MM-DD" → полночь этого дня по местному времени. */
-export const fromDateInputValue = (value: string) => new Date(`${value}T00:00`);
-
-const timeFormat = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' });
+export const fromDateInputValue = (value: string) => new Date(`${value}T00:00:00${LAUNDRY_UTC_OFFSET}`);
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getTime() + days * 24 * 60 * MINUTE);
+}
+const timeFormat = new Intl.DateTimeFormat('ru-RU', { timeZone: LAUNDRY_TIMEZONE, hour: '2-digit', minute: '2-digit' });
+const dayFormat = new Intl.DateTimeFormat('ru-RU', { timeZone: LAUNDRY_TIMEZONE, day: 'numeric', month: 'long', weekday: 'short' });
 
 export const formatTime = (d: Date | string) => timeFormat.format(new Date(d));
 

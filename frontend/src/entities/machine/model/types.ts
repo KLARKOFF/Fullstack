@@ -4,16 +4,19 @@ export type MachineType = 'washer' | 'dryer';
 export type MachineStatus = 'free' | 'in_use' | 'waiting' | 'maintenance';
 
 export interface Machine {
-  /** Номер машины в прачечной, например "07". */
+  /** Первичный ключ записи на backend. */
   id: string;
+  /** Номер машины в прачечной, например "07". */
+  number: string;
+  laundryId: string;
   type: MachineType;
   /** Загрузка, кг. */
   capacity: number;
   isUnderMaintenance: boolean;
 }
 
-export type MachineInput = Machine;
-export type MachineUpdate = Partial<Omit<Machine, 'id'>>;
+export type MachineInput = Omit<Machine, 'id' | 'laundryId'>;
+export type MachineUpdate = Partial<Omit<Machine, 'id' | 'laundryId'>>;
 
 /** Состояние машины в текущий момент. Вычисляется по расписанию, в хранилище не лежит. */
 export type MachineState =

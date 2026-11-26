@@ -1,10 +1,14 @@
 from enum import StrEnum
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+
+if TYPE_CHECKING:
+    from app.models.bookings import Booking
+    from app.models.laundries import Laundry
 
 
 class UserRole(StrEnum):

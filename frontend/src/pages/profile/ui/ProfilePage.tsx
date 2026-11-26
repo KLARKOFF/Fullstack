@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RescheduleBooking } from '@/features/book-machine';
 import { Link } from 'react-router-dom';
 import { BookingItem, BookingItemSkeleton, useBookings } from '@/entities/booking';
 import { MACHINE_TYPE_LABELS, useMachines } from '@/entities/machine';
@@ -7,7 +8,7 @@ import type { User } from '@/entities/user';
 import { LogoutButton } from '@/features/auth';
 import { CancelBookingButton } from '@/features/cancel-booking';
 import { EditProfileForm } from '@/features/edit-profile';
-import { ms, useNow } from '@/shared/lib';
+import { combineStatus, ms, useNow } from '@/shared/lib';
 import { Button, EmptyState, ErrorState } from '@/shared/ui';
 
 export function ProfilePage() {
@@ -44,8 +45,10 @@ export function ProfilePage() {
 
 function MyBookings({ userId }: { userId: string }) {
   const now = useNow();
-  const { bookings, status, error, reload } = useBookings();
-  const { machines } = useMachines();
+  const { myBookings: bookings, myStatus, myError, reload } = useBookings();
+  const { machines, status: machineStatus, error: machineError, reload: reloadMachines } = useMachines();
+  const status = combineStatus(myStatus, machineStatus);
+  const error = myError || machineError;
 
   if (status === 'loading') {
     return (
@@ -57,7 +60,7 @@ function MyBookings({ userId }: { userId: string }) {
   }
 
   if (status === 'error') {
-    return <ErrorState message={error} onRetry={reload} />;
+    return <ErrorState message={error} onRetry={() => { reload(); reloadMachines(); }} />;
   }
 
   // Активные брони — те, что ещё не закончились; прошедшие в списке не показываем
@@ -92,9 +95,10 @@ function MyBookings({ userId }: { userId: string }) {
           key={booking.id}
           booking={booking}
           machineLabel={machineTypeLabel(booking.machineId)}
+          machineNumber={machines.find(m => m.id === booking.machineId)?.number}
           actions={
             ms(booking.startAt) > now.getTime() ? (
-              <CancelBookingButton booking={booking} />
+              <div className="form-actions"><RescheduleBooking booking={booking} /><CancelBookingButton booking={booking} /></div>
             ) : (
               <span className="muted">Идёт сейчас</span>
             )

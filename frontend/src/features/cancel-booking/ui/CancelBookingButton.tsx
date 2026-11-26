@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useBookings } from '@/entities/booking';
+import { useMachines } from '@/entities/machine';
 import type { Booking } from '@/entities/booking';
 import { errorText, formatInterval } from '@/shared/lib';
 import { Button, useConfirm, useToast } from '@/shared/ui';
 
 export function CancelBookingButton({ booking }: { booking: Booking }) {
   const { cancel } = useBookings();
+  const { machines } = useMachines();
   const confirm = useConfirm();
   const toast = useToast();
   const [isBusy, setIsBusy] = useState(false);
@@ -13,7 +15,7 @@ export function CancelBookingButton({ booking }: { booking: Booking }) {
   const handleClick = async () => {
     const isConfirmed = await confirm({
       title: 'Отменить бронь?',
-      message: `Машина №${booking.machineId}, ${formatInterval(booking)}. Слот станет свободным для других.`,
+      message: `Машина №${machines.find(m => m.id === booking.machineId)?.number ?? booking.machineId}, ${formatInterval(booking)}. Слот станет свободным для других.`,
       confirmText: 'Отменить бронь',
       cancelText: 'Оставить',
       danger: true,

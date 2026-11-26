@@ -10,7 +10,7 @@ export interface Resource<T> {
   status: LoadStatus;
   error: string;
   /** Загрузить заново (например, по кнопке «Повторить»). */
-  reload: () => void;
+  reload: (background?: boolean) => void;
 }
 
 /**
@@ -27,6 +27,14 @@ export function useResource<T>(
   const [error, setError] = useState('');
   // Номер попытки: reload увеличивает его, и эффект запускает загрузку заново
   const [attempt, setAttempt] = useState(0);
+  const [previousLoad, setPreviousLoad] = useState(() => load);
+  // Например, сменился пользователь: нельзя показывать данные прежней сессии.
+  if (previousLoad !== load) {
+    setPreviousLoad(() => load);
+    setData(initialData);
+    setError('');
+    setStatus('loading');
+  }
 
   useEffect(() => {
     // Если компонент размонтировался или началась новая попытка — старый ответ игнорируем
@@ -49,8 +57,8 @@ export function useResource<T>(
     };
   }, [load, errorFallback, attempt]);
 
-  const reload = useCallback(() => {
-    setStatus('loading');
+  const reload = useCallback((background = false) => {
+    if (!background) setStatus('loading');
     setAttempt((n) => n + 1);
   }, []);
 
